@@ -71,6 +71,19 @@ const TEXT = {
     unpaid: "unvergütet",
     unpaidShadow: "unvergütet bei greifender Regel",
     monthsCaption: "kWh · Anteil unvergütet in % (letzte 12 Monate)",
+    // Tooltips (title), one sentence each; "shadow" for the figures
+    // shown while the rule does not apply yet.
+    hints: {
+      remunerated: "Ob deine Einspeisung in der laufenden Viertelstunde vergütet wird. Bei negativem Day-Ahead-Preis entfällt die Vergütung nach deiner Regel (§ 51 EEG).",
+      windows: "Zeiten mit negativem Day-Ahead-Preis heute und morgen. „noch vergütet“: nach deiner Regel trotzdem bezahlt.",
+      revenue_lost: "Vergütung, die dir dieses Jahr durch negative Preise entgangen ist: unvergütete Einspeisung mal deinem Satz.",
+      revenue: "Vergütung für die bezahlte Einspeisung dieses Jahr.",
+      unpaid_share: "Anteil der eingespeisten kWh dieses Jahr ohne Vergütung.",
+      negative_quarter_hours: "Viertelstunden dieses Jahr, in denen deine Einspeisung nicht vergütet wurde.",
+      catch_up: "Um so viele Volllast-Viertelstunden verlängert sich deine Vergütung am Ende (§ 51a EEG): die halbe Zahl der Viertelstunden ohne Vergütung.",
+      remunerated_until: "Ende deiner Vergütung, mit der Nachholung.",
+      shadow: "Was unvergütet wäre, sobald die Regel für deine Anlage greift (z. B. mit Smart Meter).",
+    },
     editor: { device_id: "Anlage", title: "Überschrift (ein Leerzeichen blendet sie aus)", sections: "Abschnitte (leer: alle)" },
   },
   en: {
@@ -115,6 +128,19 @@ const TEXT = {
     unpaid: "not remunerated",
     unpaidShadow: "not remunerated if the rule applied",
     monthsCaption: "kWh · share not remunerated in % (last 12 months)",
+    // Tooltips (title), one sentence each; "shadow" for the figures
+    // shown while the rule does not apply yet.
+    hints: {
+      remunerated: "Whether your feed-in is remunerated in the current quarter hour. At a negative day-ahead price your rule drops the remuneration (§ 51 EEG).",
+      windows: "Times with a negative day-ahead price today and tomorrow. \"still remunerated\": paid anyway under your rule.",
+      revenue_lost: "Remuneration negative prices cost you this year: feed-in without remuneration times your rate.",
+      revenue: "Remuneration for the paid feed-in this year.",
+      unpaid_share: "Share of the kWh fed in this year without remuneration.",
+      negative_quarter_hours: "Quarter hours this year in which your feed-in was not remunerated.",
+      catch_up: "Your remuneration is extended at the end by this many full-load quarter hours (§ 51a EEG): half the quarter hours without remuneration.",
+      remunerated_until: "End of your remuneration, extension included.",
+      shadow: "What would not be remunerated once the rule applies to your plant (e.g. with a smart meter).",
+    },
     editor: { device_id: "Plant", title: "Heading (a single space hides it)", sections: "Sections (empty: all)" },
   },
 };
@@ -470,6 +496,14 @@ class EinspeisewachtCard extends HTMLElement {
     return rows.length ? `<div class="issues">${rows.join("")}</div>` : "";
   }
 
+  /** ' title="…"' for a key of TEXT.*.hints, "" without one. Figures of
+   * the not yet applying rule (shadow_*) take the sentence "shadow". */
+  _title(key) {
+    const hints = this._t().hints || {};
+    const hint = key.startsWith("shadow_") ? hints.shadow : hints[key];
+    return hint ? ` title="${escapeHtml(hint)}"` : "";
+  }
+
   // ---- Now ------------------------------------------------------------------
 
   _now(t, live) {
@@ -480,7 +514,7 @@ class EinspeisewachtCard extends HTMLElement {
       const paid = state.state === "on";
       const cls = !known ? "" : paid ? "paid" : "unpaid";
       const name = !known ? t.noPriceNow : paid ? t.paidNow : t.unpaidNow;
-      row = `<div class="row" data-entity="${escapeHtml(this._entities.remunerated)}"><div class="dot ${cls}"></div>`
+      row = `<div class="row" data-entity="${escapeHtml(this._entities.remunerated)}"${this._title("remunerated")}><div class="dot ${cls}"></div>`
         + `<div class="name">${escapeHtml(name)}</div></div>`;
     }
     return row + this._days(t, live);
@@ -508,7 +542,7 @@ class EinspeisewachtCard extends HTMLElement {
       return `<div class="day">${escapeHtml(i === 0 ? t.today : t.tomorrow)}</div><div>${text}</div>`;
     });
     const calendar = this._entities.unpaid_windows;
-    return `<div class="days"${calendar ? ` data-entity="${escapeHtml(calendar)}"` : ""}>`
+    return `<div class="days"${calendar ? ` data-entity="${escapeHtml(calendar)}"` : ""}${this._title("windows")}>`
       + `<div class="caption">${escapeHtml(t.windowsCaption)}</div>${lines.join("")}</div>`;
   }
 
@@ -613,7 +647,7 @@ class EinspeisewachtCard extends HTMLElement {
     const link = (key, label, value, cls) => {
       const id = this._entities[key];
       if (!id) return "";
-      return `<span class="link ${cls}" data-entity="${escapeHtml(id)}">`
+      return `<span class="link ${cls}" data-entity="${escapeHtml(id)}"${this._title(key)}>`
         + `${label ? `<b>${escapeHtml(label)}</b> ` : ""}${escapeHtml(value)}</span>`;
     };
     let line;
@@ -622,7 +656,7 @@ class EinspeisewachtCard extends HTMLElement {
     } else {
       line = link(shadow ? "shadow_revenue_lost" : "revenue_lost", "", this._money(sum("lost")), "big")
         + link("revenue", t.revenue, this._money(sum("revenue")), "small")
-        + `<span class="small">${escapeHtml((shadow ? t.unpaidShareShadow : t.unpaidShare)(this._num(share, 0)))}</span>`;
+        + `<span class="small"${this._title(shadow ? "shadow_unpaid_share" : "unpaid_share")}>${escapeHtml((shadow ? t.unpaidShareShadow : t.unpaidShare)(this._num(share, 0)))}</span>`;
     }
     const label = unaffected ? `${t.revenue} · ${year}` : `${shadow ? t.lostShadow : t.lost} · ${year}`;
     const split = unaffected || paid + unpaid <= 0 ? ""
@@ -640,7 +674,8 @@ class EinspeisewachtCard extends HTMLElement {
   _tile(key, label) {
     const state = this._state(key);
     if (!state) return "";
-    return `<div class="tile" data-entity="${escapeHtml(this._entities[key])}"><div class="label">${escapeHtml(label)}</div>`
+    // The tooltip: only on hover, so the label alone must already be clear.
+    return `<div class="tile" data-entity="${escapeHtml(this._entities[key])}"${this._title(key)}><div class="label">${escapeHtml(label)}</div>`
       // Home Assistant ties number and unit with a no-break space: let a
       // narrow tile wrap there ("1.860 / Viertelstunden").
       + `<div class="value">${escapeHtml(this._format(state).replace(/\u00a0/g, " "))}</div></div>`;

@@ -102,3 +102,24 @@ def test_entities_the_card_reads_exist() -> None:
         | set(STRINGS["entity"]["calendar"])
     )
     assert keys <= known, keys - known
+
+
+def _hints(lang: str) -> dict[str, str]:
+    """The tooltips of one language (TEXT.<lang>.hints)."""
+    start = CARD.index(f"\n  {lang}: {{")
+    block = CARD[CARD.index("    hints: {\n", start) :]
+    block = block[: block.index("\n    },\n")]
+    return dict(re.findall(r'^      ([a-z_]+): "(.*)",$', block, re.M))
+
+
+def test_every_figure_has_a_tooltip_in_both_languages() -> None:
+    """Each figure explains itself on hover, in German and English alike;
+    the figures of the not yet applying rule share one sentence."""
+    de, en = _hints("de"), _hints("en")
+    assert de.keys() == en.keys()
+    used = set(re.findall(r'_title\("([a-z_]+)"\)', CARD))
+    used |= set(re.findall(r'this\._tile\("([a-z_]+)"', CARD))
+    used |= {"negative_quarter_hours", "revenue_lost", "revenue", "shadow"}
+    used = {"shadow" if key.startswith("shadow_") else key for key in used}
+    assert used <= de.keys(), used - de.keys()
+    assert all(de.values()) and all(en.values())
