@@ -48,6 +48,7 @@ const TEXT = {
     paidNow: "Jetzt vergütet",
     unpaidNow: "Jetzt keine Vergütung",
     noPriceNow: "Kein Preis für die laufende Viertelstunde",
+    windowsCaption: "Zeiten mit negativen Preisen",
     today: "Heute",
     tomorrow: "Morgen",
     noWindows: "keine negativen Preise",
@@ -91,6 +92,7 @@ const TEXT = {
     paidNow: "Remunerated now",
     unpaidNow: "No remuneration now",
     noPriceNow: "No price for the current quarter hour",
+    windowsCaption: "Times with negative prices",
     today: "Today",
     tomorrow: "Tomorrow",
     noWindows: "no negative prices",
@@ -144,6 +146,7 @@ const STYLE = `
   .days { display: grid; grid-template-columns: auto 1fr; gap: 2px 12px; padding: 6px 4px; border-radius: 8px;
     cursor: pointer; font-size: 14px; color: var(--primary-text-color); }
   .days .day { color: var(--secondary-text-color); }
+  .days .caption { grid-column: 1 / -1; font-size: 12px; color: var(--secondary-text-color); }
   .days .past { opacity: 0.5; }
   .days .quiet { color: var(--secondary-text-color); }
   .hero { border: 1px solid var(--divider-color); border-radius: 12px; padding: 8px 12px; margin-bottom: 8px; }
@@ -505,7 +508,8 @@ class EinspeisewachtCard extends HTMLElement {
       return `<div class="day">${escapeHtml(i === 0 ? t.today : t.tomorrow)}</div><div>${text}</div>`;
     });
     const calendar = this._entities.unpaid_windows;
-    return `<div class="days"${calendar ? ` data-entity="${escapeHtml(calendar)}"` : ""}>${lines.join("")}</div>`;
+    return `<div class="days"${calendar ? ` data-entity="${escapeHtml(calendar)}"` : ""}>`
+      + `<div class="caption">${escapeHtml(t.windowsCaption)}</div>${lines.join("")}</div>`;
   }
 
   // ---- Statistics -----------------------------------------------------------
@@ -695,7 +699,7 @@ class EinspeisewachtCard extends HTMLElement {
       }
       if (m.unpaid > 0 && base > 0) {
         const share = (100 * m.unpaid) / base;
-        bars += `<text x="${x.toFixed(1)}" y="${(y(base) - 3).toFixed(1)}" text-anchor="middle">${share < 0.5 ? "<1" : this._num(share, 0)}</text>`;
+        bars += `<text x="${x.toFixed(1)}" y="${(y(base) - 3).toFixed(1)}" text-anchor="middle">${share < 0.5 ? "<1" : this._num(share, 0)} %</text>`;
       }
       bars += `<text x="${x.toFixed(1)}" y="${H - 6}" text-anchor="middle">${escapeHtml(label)}</text>`;
     });
