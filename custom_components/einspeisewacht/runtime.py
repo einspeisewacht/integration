@@ -28,6 +28,7 @@ from homeassistant.core import (
 from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.event import (
+    async_call_later,
     async_track_state_change_event,
     async_track_time_interval,
     async_track_utc_time_change,
@@ -77,6 +78,11 @@ STORAGE_VERSION = 1
 # The live state (meter, bookings) is small and written at most this often, and
 # on unload. After a crash the next meter reading books what is missing.
 LIVE_SAVE_INTERVAL = timedelta(minutes=10)
+# Entities (and so the recorder) follow meter readings at most this often;
+# quarter-hour ticks, prices and actions update them at once. Home Assistant
+# writes a recorder row for every changed state: a meter read every few
+# seconds while feeding in gave a row per reading and sensor.
+NOTIFY_INTERVAL = timedelta(minutes=5)
 # Newly recorded negative quarter hours are written soon (they are rare).
 NEGATIVES_SAVE_DELAY = 10
 # A failed SMARD.de download is tried again this often (and at every start).
@@ -225,6 +231,8 @@ class PlantRuntime:
         self._tasks: set[asyncio.Task[None]] = set()
         self._stopped = False
         self._listeners: list[Callable[[], None]] = []
+        self._last_notify: datetime | None = None
+        self._notify_later: CALLBACK_TYPE | None = None
         self._unsubscribe: list[CALLBACK_TYPE] = []
 
     async def async_start(self) -> None:
@@ -295,6 +303,9 @@ class PlantRuntime:
         for unsubscribe in self._unsubscribe:
             unsubscribe()
         self._unsubscribe = []
+        if self._notify_later is not None:
+            self._notify_later()
+            self._notify_later = None
         if tasks := [task for task in self._tasks if not task.done()]:
             for task in tasks:
                 task.cancel()
@@ -654,9 +665,10 @@ class PlantRuntime:
         now = dt_util.utcnow()
         if state.entity_id == self.meter_entity:
             self._handle_meter(state, now)
+            self._changed(reading=True)
         else:
             self._handle_price(state, now)
-        self._changed()
+            self._changed()
 
     @callback
     def _on_tick(self, now: datetime) -> None:
@@ -693,7 +705,9 @@ class PlantRuntime:
         if (parsed := parse_price_state(state, now)) is not None:
             self.engine.on_prices(parsed, now)
 
-    def _changed(self) -> None:
+    def _changed(self, *, reading: bool = False) -> None:
+        """Note the change; update the entities at once, or after a meter
+        reading once NOTIFY_INTERVAL since their last update is over."""
         if self._stopped:
             return  # the next runtime owns the files
         self._live_dirty = True
@@ -703,7 +717,31 @@ class PlantRuntime:
             self._history.async_delay_save(
                 self.engine.as_history_dict, NEGATIVES_SAVE_DELAY
             )
-        self._update_issues(dt_util.utcnow())
+        now = dt_util.utcnow()
+        self._update_issues(now)
+        if not reading or self._last_notify is None:
+            self._notify(now)
+        elif self._notify_later is None:
+            if now - self._last_notify >= NOTIFY_INTERVAL:
+                self._notify(now)
+            else:
+                self._notify_later = async_call_later(
+                    self.hass,
+                    self._last_notify + NOTIFY_INTERVAL - now,
+                    self._on_notify_later,
+                )
+
+    @callback
+    def _on_notify_later(self, _now: datetime) -> None:
+        self._notify_later = None
+        if not self._stopped:
+            self._notify(dt_util.utcnow())
+
+    def _notify(self, now: datetime) -> None:
+        if self._notify_later is not None:
+            self._notify_later()
+            self._notify_later = None
+        self._last_notify = now
         for listener in list(self._listeners):
             listener()
 

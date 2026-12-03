@@ -2,6 +2,10 @@
 
 ## Unveröffentlicht
 
+### Behoben
+
+- **Viel weniger Schreibzugriffe auf die Datenbank.** Während der Einspeisung schrieben Einspeisung, Erlös und entgangener Erlös bei jeder Ablesung des Zählers einen neuen Wert, je nach Zähler alle paar Sekunden, und jeder davon wurde eine Zeile in der Datenbank. Jetzt folgen sie dem Zähler höchstens alle 5 Minuten und zu jeder Viertelstunde. Das schont die SD-Karte eines Raspberry Pi; Summen und Statistik bleiben gleich.
+
 ### Geändert
 
 - **Tooltips in der Karte:** Fährst du mit der Maus über einen Wert, erklärt ein kurzer Satz, was er zeigt, etwa die Nachholung nach § 51a EEG (auf Handy und Tablet nicht, dort reichen die Titel).

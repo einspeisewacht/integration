@@ -158,6 +158,38 @@ async def test_meter_reset_is_not_booked(
 
 
 @pytest.mark.freeze_time(START)
+async def test_entities_follow_meter_readings_at_most_every_five_minutes(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory
+) -> None:
+    """Every changed state is a recorder row: a meter read every few seconds
+    while feeding in updates the sensors at most every five minutes."""
+    entry = await setup(hass)
+
+    async def reading(moment: datetime, wh: str) -> float:
+        freezer.move_to(moment)
+        hass.states.async_set(METER, wh, METER_ATTRIBUTES)
+        await hass.async_block_till_done()
+        return float(value(hass, entry, "energy_unpaid"))
+
+    # The first reading at once, the next ones held back ...
+    assert await reading(datetime(2026, 10, 25, 3, 5, tzinfo=UTC), "1100") == (
+        pytest.approx(0.1)
+    )
+    assert await reading(datetime(2026, 10, 25, 3, 5, 10, tzinfo=UTC), "1150") == (
+        pytest.approx(0.1)
+    )
+    assert await reading(datetime(2026, 10, 25, 3, 7, tzinfo=UTC), "1200") == (
+        pytest.approx(0.1)
+    )
+    # ... until five minutes after the last update, without a new reading.
+    due = datetime(2026, 10, 25, 3, 10, 1, tzinfo=UTC)
+    freezer.move_to(due)
+    async_fire_time_changed(hass, due)
+    await hass.async_block_till_done()
+    assert float(value(hass, entry, "energy_unpaid")) == pytest.approx(0.2)
+
+
+@pytest.mark.freeze_time(START)
 async def test_shadow_sensors_without_smart_meter(hass: HomeAssistant) -> None:
     entry = await setup(hass, **{CONF_SMART_METER: False, CONF_SMART_METER_DATE: None})
     assert value(hass, entry, "active_rule") == "waiting_smart_meter"

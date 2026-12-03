@@ -116,7 +116,7 @@ Benennst du Einspeisezähler oder Preissensor in Home Assistant um (neue Entity-
 
 Solange die Regel noch nicht greift (z. B. ohne iMSys), kommen „Unvergütet bei greifender Regel“, „Entgangener Erlös bei greifender Regel“ und „Viertelstunden ohne Vergütung bei greifender Regel“ dazu; Nachholung und „Vergütung bis“ entfallen dann.
 
-Tages-, Monats- und Jahreswerte: Die Summen-Sensoren haben Langzeitstatistik – z. B. mit der Statistik-Karte (Zeitraum „Monat“, Statistik „Änderung“); Einspeisewacht bringt dafür eine eigene [Karte](#karte) mit.
+Tages-, Monats- und Jahreswerte: Die Summen-Sensoren haben Langzeitstatistik – z. B. mit der Statistik-Karte (Zeitraum „Monat“, Statistik „Änderung“); Einspeisewacht bringt dafür eine eigene [Karte](#karte) mit. Während der Einspeisung folgen die Summen dem Zähler höchstens alle 5 Minuten und zu jeder Viertelstunde, nicht bei jeder Ablesung: Jeder neue Wert ist eine Zeile in der Datenbank.
 
 ## Karte
 

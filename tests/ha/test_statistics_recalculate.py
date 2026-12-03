@@ -238,8 +238,9 @@ async def test_recalculate_after_a_rate_change(
     assert await rows(hass, revenue, "5minute") == short
 
     # The next live compiles continue from the new rows: no jump, nothing
-    # counted twice, also in the hourly row of the hour of the change.
-    await at(hass, freezer, 4, 9, 30)
+    # counted twice, also in the hourly row of the hour of the change. (Over
+    # five minutes after the press, so the sensors follow the reading at once.)
+    await at(hass, freezer, 4, 10, 30)
     await meter(hass, 1650)
     await at(hass, freezer, 4, 15, 10)
     await compile_period(hass, utc(2026, 10, 25, 4, 10))

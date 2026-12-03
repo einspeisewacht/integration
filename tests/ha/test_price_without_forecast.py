@@ -39,8 +39,9 @@ async def test_held_value_covers_the_next_quarter_hour(
     await hass.async_block_till_done()
     assert value(hass, entry, "remunerated") == "off"  # not "unknown"
 
-    # A reading spanning both quarter hours: all of it at the negative price.
-    freezer.move_to(datetime(2026, 10, 25, 3, 20, tzinfo=UTC))
+    # A reading spanning both quarter hours: all of it at the negative price
+    # (over five minutes after the tick, so the sensors follow it at once).
+    freezer.move_to(datetime(2026, 10, 25, 3, 21, tzinfo=UTC))
     hass.states.async_set(METER, "1200", METER_ATTRIBUTES)
     await hass.async_block_till_done()
     assert float(value(hass, entry, "energy_unpaid")) == pytest.approx(0.2)

@@ -116,7 +116,7 @@ If you rename the feed-in meter or the price sensor in Home Assistant (new entit
 
 While the rule does not apply yet (e.g. no iMSys), "… if the rule applied" sensors are added and the extension sensors are left out.
 
-Daily, monthly and yearly values: the total sensors have long-term statistics – e.g. with the statistics card (period "month", statistic "change"); Einspeisewacht brings its own [card](#card) for this.
+Daily, monthly and yearly values: the total sensors have long-term statistics – e.g. with the statistics card (period "month", statistic "change"); Einspeisewacht brings its own [card](#card) for this. While feeding in, the totals follow the meter at most every 5 minutes and at each quarter hour, not at every reading: each new value is a row in the database.
 
 ## Card
 
