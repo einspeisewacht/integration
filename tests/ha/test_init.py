@@ -175,7 +175,9 @@ async def test_entities_follow_meter_readings_at_most_every_five_minutes(
     assert await reading(datetime(2026, 10, 25, 3, 5, tzinfo=UTC), "1100") == (
         pytest.approx(0.1)
     )
-    assert await reading(datetime(2026, 10, 25, 3, 5, 10, tzinfo=UTC), "1150") == (
+    # 10 Wh in 10 s (3.6 kW): within the plant's 8.5 kWp x 1.5; 50 Wh would
+    # be a jump and left out.
+    assert await reading(datetime(2026, 10, 25, 3, 5, 10, tzinfo=UTC), "1110") == (
         pytest.approx(0.1)
     )
     assert await reading(datetime(2026, 10, 25, 3, 7, tzinfo=UTC), "1200") == (
