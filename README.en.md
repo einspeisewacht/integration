@@ -128,7 +128,7 @@ Einspeisewacht brings its own card, no extra cards from the Marketplace needed: 
 - **Year:** the calendar year – lost revenue large, revenue and the share not remunerated beside it, below quarter hours without remuneration, [extension](#which-rule-applies--51-eeg) and end of remuneration. If the rule does not apply yet (no iMSys), the card shows what would not be remunerated if it did.
 - **Months:** the feed-in of the last twelve months, remunerated and not remunerated stacked, the share not remunerated in percent above. Months of the current year are strong, those before paler.
 
-Year and months come from the long-term statistics of the total sensors, so after [Import statistics](#import-statistics) also for the time before setup. The card asks for them once when the page opens and at most hourly after. Open repair issues of the plant are shown in orange at the top; a click leads to *Repairs*. A click on a value opens the sensor. The card finds its entities itself (independent of language and entity IDs); you only pick a plant if there are several.
+Year and months come from the long-term statistics of the total sensors, so after [Import statistics](#import-statistics) also for the time before setup. The card asks for them once when the page opens and at most hourly after. Open repair issues of the plant are shown in orange at the top; a click leads to *Repairs*. A click on a value opens the sensor; hovering over it with the mouse, a short sentence explains what it shows. The card finds its entities itself (independent of language and entity IDs); you only pick a plant if there are several.
 
 ```yaml
 type: custom:einspeisewacht-card

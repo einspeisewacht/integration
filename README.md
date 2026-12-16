@@ -128,7 +128,7 @@ Einspeisewacht bringt eine eigene Karte mit, ganz ohne Zusatzkarten aus dem Mark
 - **Jahr:** das Kalenderjahr – der entgangene Erlös groß, daneben Erlös und Anteil unvergütet, darunter Viertelstunden ohne Vergütung, [Nachholung](#welche-regel-gilt--51-eeg) und „Vergütung bis“. Greift die Regel noch nicht (ohne iMSys), zeigt die Karte, was bei greifender Regel unvergütet wäre.
 - **Monate:** die Einspeisung der letzten zwölf Monate, vergütet und unvergütet gestapelt, darüber der Anteil unvergütet in Prozent. Die Monate des laufenden Jahres sind kräftig, die davor blasser.
 
-Jahr und Monate kommen aus der Langzeitstatistik der Summen-Sensoren, also nach [Statistik nachtragen](#statistik-nachtragen) auch für die Zeit vor der Einrichtung. Die Karte fragt sie einmal beim Öffnen der Seite ab und danach höchstens stündlich. Offene Reparaturhinweise der Anlage stehen orange oben; ein Klick führt zu *Reparaturen*. Ein Klick auf einen Wert öffnet den Sensor. Die Karte findet ihre Entitäten selbst (unabhängig von Sprache und Entity-IDs); eine Anlage wählst du nur, wenn es mehrere gibt.
+Jahr und Monate kommen aus der Langzeitstatistik der Summen-Sensoren, also nach [Statistik nachtragen](#statistik-nachtragen) auch für die Zeit vor der Einrichtung. Die Karte fragt sie einmal beim Öffnen der Seite ab und danach höchstens stündlich. Offene Reparaturhinweise der Anlage stehen orange oben; ein Klick führt zu *Reparaturen*. Ein Klick auf einen Wert öffnet den Sensor; fährst du mit der Maus darüber, erklärt ein kurzer Satz, was er zeigt. Die Karte findet ihre Entitäten selbst (unabhängig von Sprache und Entity-IDs); eine Anlage wählst du nur, wenn es mehrere gibt.
 
 ```yaml
 type: custom:einspeisewacht-card
