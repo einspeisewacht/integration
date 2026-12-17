@@ -16,7 +16,7 @@ from homeassistant.components.lovelace.resources import (
     ResourceYAMLCollection,
 )
 from homeassistant.core import HomeAssistant
-from pytest_homeassistant_custom_component.common import MockConfigEntry
+from pytest_homeassistant.common import MockConfigEntry
 
 from custom_components.einspeisewacht.cards import CARD_RESOURCE_URL as CARD_URL
 from custom_components.einspeisewacht.const import DOMAIN
