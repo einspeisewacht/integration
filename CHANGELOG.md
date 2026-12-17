@@ -2,6 +2,10 @@
 
 ## Unveröffentlicht
 
+### Neu
+
+- **Lohnt sich der Wechsel nach § 102?** Anlagen von vor dem 25.02.2025 können ab 2027 freiwillig und unwiderruflich in die Viertelstunden-Regel wechseln und bekommen dafür 0,6 ct/kWh mehr (§ 102 EEG 2027, erst nach Zustimmung der EU-Kommission). Für solche Anlagen rechnet die Aktion „Bericht“ jetzt mit deiner eigenen Einspeisung aus, was der Wechsel im gewählten Zeitraum gebracht hätte: Verlust, Aufschlag, Saldo und die Faustregel für deinen Satz, gesamt und je Monat ([mehr](README.md#lohnt-sich-der-wechsel-nach--102)).
+
 ## 0.3.1 – 2026-12-16
 
 ### Behoben

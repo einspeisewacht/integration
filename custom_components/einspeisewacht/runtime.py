@@ -36,6 +36,7 @@ from homeassistant.helpers.event import (
 from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 
+from . import switch_102
 from .const import (
     BERLIN,
     CONF_BACKFILL,
@@ -188,6 +189,7 @@ class PlantRuntime:
         self.commissioned = date.fromisoformat(config[CONF_COMMISSIONED])
         self.backfill_enabled = bool(config.get(CONF_BACKFILL))
         self.derived = derived_from_config(config)
+        self.plant = plant_from_config(config)
         self.rate_ct = rate_from_config(config)
         self.engine = Engine(
             meter=MeterTracker(
@@ -589,6 +591,20 @@ class PlantRuntime:
         )
         if summary := implausible_summary(implausible, BERLIN):
             result["gaps"]["hours_implausible"] = summary
+        if switch_102.eligible(derive(self.plant).regime, self.derived.regime):
+            # The same hours booked as if the plant had switched (§ 102 EEG 2027).
+            hypothetical = build_report(
+                hourly,
+                start,
+                end,
+                self.engine.quarters,
+                NegativeQuarterHour(),
+                self.rate_ct / 100,
+                BERLIN,
+            )
+            result["switch_102"] = switch_102.summary(
+                hypothetical, self.rate_ct, self.plant.smart_meter_installed
+            )
         return {
             "plant": self.name,
             "start": start.astimezone(BERLIN).isoformat(),

@@ -38,6 +38,7 @@ Die Oberfläche gibt es auf Deutsch und Englisch; sie folgt der Sprache deines H
 - **Eigene Dashboard-Karte** mit Vergütung jetzt, Zeitfenstern heute und morgen, dem Jahr und den letzten zwölf Monaten, ohne Zusatzkarten aus dem Marketplace.
 - **Kalender „Negative Preise“** mit den Zeitfenstern ohne Vergütung – heute und, sobald die Day-Ahead-Prognose da ist (meist ab etwa 13 Uhr), morgen.
 - **Aktion „Bericht“** für einen frei wählbaren Zeitraum, je Monat aufgeschlüsselt – auch für die Zeit vor der Einrichtung, soweit die Statistik deines Zählers zurückreicht.
+- **Lohnt sich der Wechsel nach § 102?** Für Anlagen von vor dem 25.02.2025 rechnet der Bericht mit deiner eigenen Einspeisung aus, was der freiwillige, unwiderrufliche Wechsel in die Viertelstunden-Regel gebracht hätte ([mehr](#lohnt-sich-der-wechsel-nach--102)).
 - Leitet die **geltende Regel** aus Inbetriebnahme, Leistung und Smart Meter ab – mit manueller Übersteuerung, falls dein Netzbetreiber anders abrechnet.
 - **Genau an den Viertelstundengrenzen:** Jedes Zählerdelta wird zeitanteilig auf die Viertelstunden verteilt, jede mit ihrem eigenen Preis. Ein Preis von genau 0 gilt nicht als negativ.
 - **Robust:** erkennt Zähler-Resets und unplausible Sprünge und bucht sie nicht; der Stand übersteht Neustarts; die Zeitumstellung (92 bzw. 100 Viertelstunden) ist berücksichtigt.
@@ -57,6 +58,8 @@ Die Oberfläche gibt es auf Deutsch und Englisch; sie folgt der Sprache deines H
 Ein iMSys ist ein Smart Meter **Gateway** des Messstellenbetreibers; ein digitaler Zähler ohne Gateway zählt nicht. Greift die Regel für deine Anlage noch nicht, legt Einspeisewacht zusätzliche Sensoren an, die zeigen, was dann entgangen wäre.
 
 **Feste Einspeisevergütung gibt es nur bis 100 kW** (§ 21 EEG). Größere Anlagen vermarkten direkt; bei negativen Preisen entfällt dort die Marktprämie, nicht ein fester Satz. Einspeisewacht zählt für sie Energie und Viertelstunden richtig, Erlös und entgangener Erlös sind dann nur ein grober Anhaltspunkt. Die Stunden-Regeln älterer Großanlagen betreffen deshalb nie eine Anlage mit fester Vergütung und sind nicht umgesetzt.
+
+Ältere Anlagen können ab 2027 freiwillig in die Viertelstunden-Regel wechseln und bekommen dafür 0,6 ct/kWh mehr – ob sich das für dich lohnt, zeigt der [Bericht](#lohnt-sich-der-wechsel-nach--102).
 
 Fundstellen und Details: [docs/ENTWICKLUNG.md](docs/ENTWICKLUNG.md), Abschnitt 2.
 
@@ -174,6 +177,38 @@ gaps:
 Die Antwort enthält kWh vergütet und unvergütet, Erlös, entgangenen Erlös und die negativen Viertelstunden – gesamt und je Monat. Grundlage ist die Langzeitstatistik deines Einspeisezählers (Stundenwerte, gleichmäßig auf die vier Viertelstunden verteilt – exakt, wenn alle vier gleich ausgehen, sonst eine gute Näherung). Viertelstunden ohne bekannten Preis zählen als vergütet und stehen unter `gaps` – auch die Zeit, in der Home Assistant länger als 14 Tage aus war; mit der SMARD-Option reichen die Preise bis zur Inbetriebnahme zurück.
 
 **Unplausible Stunden** in der Statistik des Zählers bleiben außen vor und stehen unter `gaps.hours_implausible` (Anzahl und die ersten fünf Stunden): eine Stunde mit mehr Einspeisung als Anlagenleistung × 1,5 – dieselbe Grenze wie für jede Ablesung im laufenden Betrieb, bei 9 kWp also 13,5 kWh; nach einer Pause von Home Assistant entsprechend mehr –, eine negative Stunde (Zähler getauscht, Statistik korrigiert) und die Stunde danach, in der der Zählerstand nach so einem Sprung wieder fällt. Typischer Fall: Ein Zähler meldet kurz Wh als kWh (107 → 109.851 → 110 kWh); ohne die Prüfung käme so ein Tag auf über 100.000 kWh. Diese Stunden zählen auch unter `hours_without_energy`.
+
+### Lohnt sich der Wechsel nach § 102?
+
+Anlagen mit Inbetriebnahme vor dem 25.02.2025, deren Vergütung bei negativen Preisen bisher nicht sinkt, können nach § 102 EEG 2027 freiwillig in die Viertelstunden-Regel wechseln: Dann gibt es in jeder Viertelstunde mit negativem Preis nichts, dafür auf alles andere **0,6 ct/kWh mehr**. Die Erklärung an den Netzbetreiber wirkt frühestens ab dem 1. Januar nach dem Einbau eines iMSys und ist **unwiderruflich**. Gelten wird die Regel erst, wenn die EU-Kommission zugestimmt hat (§ 104).
+
+Für solche Anlagen enthält der Bericht einen Block `switch_102`: dieselben Stunden so gerechnet, als hättest du gewechselt.
+
+```yaml
+switch_102:
+  pays_off: false
+  break_even_share_percent: 7.0
+  energy_in_negative_quarter_hours_kwh: 900.0
+  share_in_negative_quarter_hours_percent: 33.3
+  revenue_lost_eur: 71.46
+  bonus_eur: 10.8
+  balance_eur: -60.66
+  negative_quarter_hours: 1860
+  extension_days: 19.4
+  earliest_effect: "2027-01-01"
+  months:
+    - month: 2026-04
+      ...
+  notes: [needs_state_aid_approval, irrevocable, extension_interpretation]
+```
+
+- `balance_eur` = Aufschlag (`bonus_eur`) minus Verlust (`revenue_lost_eur`); `pays_off` heißt: im Zeitraum mehr Geld als ohne Wechsel.
+- **Faustregel:** Der Wechsel lohnt sich nur, wenn weniger als `break_even_share_percent` deiner Einspeisung in negative Viertelstunden fällt, also 0,6 ÷ (Satz + 0,6): bei 8 ct 7 %, bei 12 ct 4,8 %, bei 25 ct 2,3 %. Eine Südanlage ohne Steuerung liegt meist weit darüber, weil negative Preise vor allem mittags an sonnigen Tagen kommen. Ein Speicher, der genau dann lädt, oder Abregeln bei negativen Preisen senken den Anteil.
+- `extension_days`: Die Laufzeit verlängert sich um die negativen Viertelstunden (§ 51a). Für Solaranlagen von vor dem 25.02.2025 nach dem Wortlaut nur als Zeit, angehängt im Januar nach dem regulären Ende (Hinweis `extension_interpretation`) – deshalb ohne Euro-Betrag.
+- `earliest_effect`: ab wann die Erklärung frühestens wirken kann; ohne Smart-Meter-Datum steht der Hinweis `needs_smart_meter`.
+- Gerechnet wird mit deiner Einspeisung, wie sie war. Ein Jahr mit vielen negativen Preisen sagt mehr als ein Monat; ihre Zahl ist zuletzt jedes Jahr gestiegen.
+
+Das ist eine Rechnung aus deinen Daten, keine Rechtsberatung. Maßgeblich ist die Abrechnung deines Netzbetreibers.
 
 ## Statistik nachtragen
 

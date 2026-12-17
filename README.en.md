@@ -38,6 +38,7 @@ The integration's UI is available in German and English and follows your Home As
 - **Own dashboard card** with remuneration now, the windows today and tomorrow, the year and the last twelve months, no extra cards from the Marketplace.
 - **Calendar "Negative prices"** with the windows without remuneration – today and, once the day-ahead forecast is out (usually around 1 pm), tomorrow.
 - **Action "Report"** for any period, by month – also for the time before setup, as far back as your meter's statistics reach.
+- **Does switching under § 102 pay off?** For plants from before 25 Feb 2025 the report works out from your own feed-in what the voluntary, irrevocable switch to the quarter-hour rule would have brought ([more](#does-switching-under--102-pay-off)).
 - Derives the **applicable rule** from commissioning date, capacity and smart meter, with a manual override if your grid operator settles differently.
 - **Exact at quarter-hour boundaries:** each meter delta is split over the quarter hours by time, each with its own price. A price of exactly 0 is not negative.
 - **Robust:** ignores meter resets and implausible jumps, survives restarts, handles daylight saving changes (92 or 100 quarter hours).
@@ -57,6 +58,8 @@ The integration's UI is available in German and English and follows your Home As
 An iMSys is a smart meter **gateway** installed by the metering point operator; a digital meter without gateway does not count. While the rule does not apply to your plant yet, Einspeisewacht adds sensors showing what you would have lost.
 
 **A fixed feed-in tariff only exists up to 100 kW** (§ 21 EEG). Larger plants sell directly; negative prices cost them the market premium, not a fixed rate. Einspeisewacht counts energy and quarter hours correctly for them, but revenue and lost revenue are only a rough guide. The hour-block rules of older large plants therefore never affect a plant with a fixed tariff and are not implemented.
+
+From 2027, older plants can voluntarily switch to the quarter-hour rule and get 0.6 ct/kWh more in return – whether that pays off for you, the [report](#does-switching-under--102-pay-off) shows.
 
 Sources and details (German): [docs/ENTWICKLUNG.md](docs/ENTWICKLUNG.md), section 2.
 
@@ -174,6 +177,38 @@ gaps:
 The response holds kWh remunerated and not, revenue, lost revenue and the negative quarter hours – in total and by month. It is based on your feed-in meter's long-term statistics (hourly values spread evenly over the four quarter hours – exact when all four end the same way, a close estimate otherwise). Quarter hours without a known price count as remunerated and are listed under `gaps` – including time Home Assistant was off for more than 14 days; with the SMARD option, prices reach back to commissioning.
 
 **Implausible hours** in the meter's statistics are left out and listed under `gaps.hours_implausible` (count and the first five hours): an hour with more feed-in than the plant's capacity × 1.5 – the same bound as for every reading in live operation, 13.5 kWh for 9 kWp; more after Home Assistant was off –, a negative hour (meter replaced, statistics adjusted) and the hour after, in which the reading falls back after such a jump. Typical case: a meter briefly reports Wh as kWh (107 → 109,851 → 110 kWh); without the check such a day would come to more than 100,000 kWh. These hours also count under `hours_without_energy`.
+
+### Does switching under § 102 pay off?
+
+Plants commissioned before 25 Feb 2025 whose remuneration does not drop at negative prices today can voluntarily switch to the quarter-hour rule under § 102 EEG 2027: then every quarter hour with a negative price pays nothing, everything else pays **0.6 ct/kWh more**. The declaration to the grid operator takes effect on 1 January after a smart metering system (iMSys) is installed at the earliest and **cannot be revoked**. The rule only applies once the European Commission has approved it (§ 104).
+
+For such plants the report contains a block `switch_102`: the same hours computed as if you had switched.
+
+```yaml
+switch_102:
+  pays_off: false
+  break_even_share_percent: 7.0
+  energy_in_negative_quarter_hours_kwh: 900.0
+  share_in_negative_quarter_hours_percent: 33.3
+  revenue_lost_eur: 71.46
+  bonus_eur: 10.8
+  balance_eur: -60.66
+  negative_quarter_hours: 1860
+  extension_days: 19.4
+  earliest_effect: "2027-01-01"
+  months:
+    - month: 2026-04
+      ...
+  notes: [needs_state_aid_approval, irrevocable, extension_interpretation]
+```
+
+- `balance_eur` = bonus (`bonus_eur`) minus loss (`revenue_lost_eur`); `pays_off` means: more money in the period than without switching.
+- **Rule of thumb:** the switch only pays off if less than `break_even_share_percent` of your feed-in falls into negative quarter hours, i.e. 0.6 ÷ (rate + 0.6): 7 % at 8 ct, 4.8 % at 12 ct, 2.3 % at 25 ct. A south-facing plant without control is usually far above, because negative prices mostly come at noon on sunny days. A battery charging exactly then, or curtailing at negative prices, lowers the share.
+- `extension_days`: the payment period grows by the negative quarter hours (§ 51a). For solar plants from before 25 Feb 2025, by the wording only as time, appended in January after the regular end (note `extension_interpretation`) – hence no euro amount.
+- `earliest_effect`: when the declaration can take effect at the earliest; without a smart meter date the note `needs_smart_meter` appears.
+- It uses your feed-in as it was. A year with many negative prices says more than a month; their number has risen every year lately.
+
+This is arithmetic on your data, not legal advice. Your grid operator's settlement is what counts.
 
 ## Import statistics
 
