@@ -11,7 +11,7 @@
 
 🇩🇪 [Deutsch](https://github.com/einspeisewacht/integration/blob/main/README.md) · 🇬🇧 **English**
 
-> ℹ️ **EEG amendment 2027:** It is still in parliament; any changes for existing plants will follow in an update.
+> ℹ️ **EEG 2027:** The Bundestag and the Bundesrat passed the amendment in December 2026. Nothing changes for existing plants; new plants from 2027 lose the remuneration in every quarter hour with a negative price, as before. Whether the voluntary switch under § 102 pays off for your older plant is shown by the [report](#does-switching-under--102-pay-off). Part of the new rules, § 102 among them, only applies once the European Commission has approved it.
 
 **How much of your PV feed-in goes unpaid because of negative electricity prices?** Under Germany's Solarspitzengesetz, new PV plants lose their feed-in tariff in every quarter hour with a negative day-ahead price. Einspeisewacht tracks this in Home Assistant, quarter hour by quarter hour, with the price of exactly that quarter hour – and shows what it costs you and how much remuneration time is added at the end in return.
 

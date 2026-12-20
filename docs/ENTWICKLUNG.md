@@ -66,9 +66,9 @@ Nur für Anlagen, deren Wert bei negativen Preisen bisher **gar nicht** sinkt. E
 - **Herkunft der Monatskontingente** (ebd., S. 80): über 10 Jahre gemittelte Monatserträge einiger tausend PV-Anlagen aus der [Ertragsdatenbank](https://www.ertragsdatenbank.de), „auf einen durchschnittlichen Standort mit 950 Stunden normiert“ – 950 Volllaststunden = 3.800 Viertelstunden, die Summe der Kontingente.
 - Der Ausschuss hat § 51a unverändert übernommen ([BT-Drs. 20/14773](https://dserver.bundestag.de/btd/20/147/2014773.pdf), S. 51 f., Begründung S. 76 verweist auf 20/14235). Die Begründung zitiert teils „§ 51a Absatz 1a“ (S. 80 f.) – Reste einer älteren Nummerierung; im Gesetz steht die Regel in Abs. 2.
 
-### EEG 2027 (Regierungsentwurf, BT-Drs. 21/7867)
+### EEG 2027 (beschlossen; Regierungsentwurf BT-Drs. 21/7867)
 
-Nicht verabschiedet (2./3. Lesung voraussichtlich 9.–13.11.2026, Bundesrat 20.11.2026, Inkrafttreten geplant 01.01.2027). Nur für Neuanlagen ab 2027: Nullstellung von Zahlungsanspruch und Rückzahlungspflicht; die Ausnahme < 100 kW gilt nur noch bei Netzbetreiberabnahme/Mieterstrom; § 51a nur redaktionell geändert („Zahlungszeitraum“ statt „Vergütungszeitraum“, erfasst auch die Zahlungspflicht nach § 21d; Faktor 0,5 und Kontingente bleiben – Art. 1 Nr. 85, S. 48, Begründung S. 225 f.); Wechsel (neuer § 102) auch für Stunden-Regime, unwiderruflich. Nach Verabschiedung neu prüfen.
+Beschlossen vom Bundestag am 10.12.2026 (BT-Drs. 21/9691, Gesetzesbeschluss BR-Drs. 735/26), gebilligt vom Bundesrat am 18.12.2026 ohne Vermittlungsausschuss; Inkrafttreten 01.01.2027 (Art. 9), Teil 3 (§§ 51/51a) und § 102 für Ansprüche ab 2027 erst nach der beihilferechtlichen Genehmigung der EU-Kommission (§ 104). Bestandsanlagen behalten das EEG in der Fassung vom 31.12.2026 (§ 100 Abs. 1 Nr. 1 a): keine Änderung am Rechenkern. Neuanlagen 2027 mit Netzbetreiberabnahme rechnen wie `QUARTER_HOUR` bzw. `WAITING_SMART_METER`. Stand des Entwurfs, gegen den Beschluss am 16.12. geprüft und bestätigt: Nur für Neuanlagen ab 2027: Nullstellung von Zahlungsanspruch und Rückzahlungspflicht; die Ausnahme < 100 kW gilt nur noch bei Netzbetreiberabnahme/Mieterstrom; § 51a nur redaktionell geändert („Zahlungszeitraum“ statt „Vergütungszeitraum“, erfasst auch die Zahlungspflicht nach § 21d; Faktor 0,5 und Kontingente bleiben – Art. 1 Nr. 85, S. 48, Begründung S. 225 f.); Wechsel (neuer § 102) auch für Stunden-Regime, unwiderruflich. Nach Verabschiedung neu prüfen.
 
 ### Ungeklärt (Auslegung)
 
@@ -166,7 +166,7 @@ Nicht verabschiedet (2./3. Lesung voraussichtlich 9.–13.11.2026, Bundesrat 20.
 
 ## 6. Offene Fragen
 
-- EEG 2027 nach Verabschiedung (voraussichtlich November 2026) prüfen.
+- EEG 2027: § 95 Nr. 5 erlaubt eine Verordnung, die die Verlängerung nach § 51a auf Viertelstunden ohne Einspeisung beschränkt – beobachten. Ab Zuschlag bzw. Inbetriebnahme nach dem 31.12.2029 zählt auch der negative Intraday-Referenzpreis (§ 51 neu) – vor 2030 nicht nötig.
 - Weitere Preisquellen (Nord Pool, Tibber, ENTSO-E): erst mit echtem Fixture eines Nutzers.
 
 ## 7. Integration Quality Scale (Stand 2026-10-26)

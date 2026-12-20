@@ -11,7 +11,7 @@
 
 🇩🇪 **Deutsch** · 🇬🇧 [English](https://github.com/einspeisewacht/integration/blob/main/README.en.md)
 
-> ℹ️ **EEG-Novelle 2027:** Sie ist noch im Bundestag; was sich für bestehende Anlagen ändert, kommt mit einem Update.
+> ℹ️ **EEG 2027:** Bundestag und Bundesrat haben die Novelle im Dezember 2026 beschlossen. Für bestehende Anlagen ändert sich nichts, neue Anlagen ab 2027 verlieren die Vergütung wie bisher in jeder Viertelstunde mit negativem Preis. Ob sich der freiwillige Wechsel nach § 102 für deine ältere Anlage lohnt, zeigt der [Bericht](#lohnt-sich-der-wechsel-nach--102). Ein Teil der neuen Regeln, darunter § 102, gilt erst, wenn die EU-Kommission zugestimmt hat.
 
 **Wie viel deiner PV-Einspeisung wird wegen negativer Strompreise nicht vergütet?** Seit dem Solarspitzengesetz verlieren neue PV-Anlagen die Einspeisevergütung in jeder Viertelstunde mit negativem Börsenpreis. Einspeisewacht rechnet das in Home Assistant für dich mit: Viertelstunde für Viertelstunde, mit dem Preis genau dieser Viertelstunde – und zeigt, was dich das kostet und wie viel Förderzeit dafür am Ende angehängt wird.
 
