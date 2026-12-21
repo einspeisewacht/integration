@@ -10,6 +10,7 @@ on:
     paths:
       - docs/demo/**
       - custom_components/einspeisewacht/brand/icon.png
+      - assets/github/social-preview-1280x640.png
       - custom_components/einspeisewacht/frontend/**
       - .github/workflows/pages.yml
   workflow_dispatch:
@@ -36,6 +37,7 @@ jobs:
           mkdir -p _site/brand _site/frontend
           cp -r docs/demo/. _site/
           cp custom_components/einspeisewacht/brand/icon.png _site/brand/
+          cp assets/github/social-preview-1280x640.png _site/brand/social-preview.png
           cp -r custom_components/einspeisewacht/frontend/. _site/frontend/
           # "./", not "": a path without it would be read as a package name by import()
           sed -i 's#\.\./\.\./custom_components/einspeisewacht/#./#g' _site/index.html
