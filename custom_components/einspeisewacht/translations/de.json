@@ -44,7 +44,7 @@
           "rate": "Vergütungssatz"
         },
         "data_description": {
-          "rate": "Anlagen über 10 kWp mit mehreren Sätzen: leer lassen und unten „Gestaffelt nach Leistungsstufen“ wählen."
+          "rate": "Ist im Energie-Dashboard für deinen Einspeisezähler eine feste Vergütung eingetragen, steht sie schon im Feld – bitte prüfen. Anlagen über 10 kWp mit mehreren Sätzen: unten „Gestaffelt nach Leistungsstufen“ wählen, dieses Feld zählt dann nicht."
         },
         "sections": {
           "tiers": {

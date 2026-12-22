@@ -85,7 +85,7 @@ Or by hand:
 Three steps; what few people need is collapsed.
 
 1. **Plant:** name, commissioning date, installed capacity (kWp), whether an iMSys is installed and since when.
-2. **Remuneration:** the rate from your grid operator's statement in ct/kWh (after the 0.4 ct deduction). Plants above 10 kWp with several rates open "Several rates by capacity band" and then enter the rate per band; Einspeisewacht forms the blended rate (§ 23c EEG).
+2. **Remuneration:** the rate from your grid operator's statement in ct/kWh (after the 0.4 ct deduction). If a fixed compensation is set in the energy dashboard for your feed-in meter (as a number or through a number helper), it is already in the field. Plants above 10 kWp with several rates open "Several rates by capacity band" and then enter the rate per band; Einspeisewacht forms the blended rate (§ 23c EEG).
 3. **Data sources and rule:** on top the rule that follows from your details, when it starts and the rate. Below the feed-in meter and the price sensor – if you have set up [Tarifwacht](https://github.com/tarifwacht/integration), Einspeisewacht proposes both from there – and the option **Use SMARD.de**: it counts earlier negative quarter hours so the extension covers the time before setup too, and stands in when the price sensor fails (public price data, see [Privacy](#privacy)). If your grid operator settles differently, override the rule under "Does your grid operator settle differently?" ("every negative quarter hour from …" or "not affected").
 
 <img src="https://raw.githubusercontent.com/einspeisewacht/integration/main/assets/screenshots/einrichtung_regel.png" alt="Last setup step: the derived rule, data sources, SMARD.de (German UI)" width="420">

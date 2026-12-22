@@ -60,7 +60,7 @@ from .meter import UNIT_FACTORS
 from .regime import Derived
 from .runtime import derived_from_config, parse_price_state, rate_from_config
 from .sisters import TARIFWACHT, TARIFWACHT_URL, tarifwacht_sources
-from .suggest import async_suggested_meter, suggested_price
+from .suggest import async_suggested_meter, async_suggested_rate, suggested_price
 from .tariff import PARTIAL_BANDS, bands
 
 CONF_RATE = "rate"
@@ -140,8 +140,8 @@ class EinspeisewachtConfigFlow(ConfigFlow, domain=DOMAIN):
         self._data: dict[str, Any] = {}
         # The entry data when a reconfigure flow started.
         self._initial: dict[str, Any] = {}
-        # Sources suggested from Tarifwacht at setup (read once), the hint
-        # of the sources step and the Tarifwacht entry they came from.
+        # Sources suggested at setup (looked up once, in the rate step), the
+        # hint of the sources step and the Tarifwacht entry they came from.
         self._suggested: dict[str, str] | None = None
         self._hint: str | None = None
         self._tarifwacht_title = ""
@@ -224,7 +224,9 @@ class EinspeisewachtConfigFlow(ConfigFlow, domain=DOMAIN):
     async def async_step_rate(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
-        """Step 2: the rate; per capacity band in a section (above 10 kWp)."""
+        """Step 2: the rate; per capacity band in a section (above 10 kWp).
+        At setup the compensation set in the energy dashboard is suggested,
+        if it belongs to the meter the next step suggests."""
         errors: dict[str, str] = {}
         stored_mode = self._data.get(CONF_RATE_MODE, RATE_SINGLE)
         stored_type = self._data.get(CONF_FEED_IN_TYPE, FEED_IN_PARTIAL)
@@ -251,6 +253,10 @@ class EinspeisewachtConfigFlow(ConfigFlow, domain=DOMAIN):
         suggested: dict[str, Any] = {}
         if stored_mode == RATE_SINGLE and self._data.get(CONF_RATES):
             suggested[CONF_RATE] = self._data[CONF_RATES][0]
+        elif user_input is None and self.source != SOURCE_RECONFIGURE:
+            meter = (await self._async_suggestions()).get(CONF_METER)
+            if meter and (rate := await async_suggested_rate(self.hass, meter)):
+                suggested[CONF_RATE] = rate
         if offer_tiers:
             fields[vol.Optional(SECTION_TIERS)] = _section(
                 {
@@ -325,9 +331,8 @@ class EinspeisewachtConfigFlow(ConfigFlow, domain=DOMAIN):
                 self._data[CONF_BACKFILL] = user_input.get(CONF_BACKFILL, False)
                 return await self._async_finish()
 
-        if self.source != SOURCE_RECONFIGURE and self._suggested is None:
-            self._suggest_from_tarifwacht()
-            await self._async_suggest_others()
+        if self.source != SOURCE_RECONFIGURE:
+            await self._async_suggestions()
         expanded = stored_override != OVERRIDE_AUTO or "base" in errors
         schema = vol.Schema(
             {
@@ -401,6 +406,13 @@ class EinspeisewachtConfigFlow(ConfigFlow, domain=DOMAIN):
     ) -> ConfigFlowResult:
         """Step 3, with the tip on Tarifwacht."""
         return await self.async_step_sources(user_input)
+
+    async def _async_suggestions(self) -> dict[str, str]:
+        """The sources to suggest at setup, looked up once per flow."""
+        if self._suggested is None:
+            self._suggest_from_tarifwacht()
+            await self._async_suggest_others()
+        return self._suggested or {}
 
     def _suggest_from_tarifwacht(self) -> None:
         """Feed-in meter and exchange price sensor of a Tarifwacht entry as

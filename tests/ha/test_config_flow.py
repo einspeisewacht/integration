@@ -618,6 +618,73 @@ async def test_meter_suggestion_never_blocks(hass: HomeAssistant) -> None:
     assert "meter_entity" not in suggested(result)
 
 
+def export_price(meter: str = METER, **price: Any) -> dict:
+    """Energy dashboard preferences with a compensation for the meter."""
+    return {"energy_sources": [{"type": "grid", "stat_energy_to": meter, **price}]}
+
+
+async def rate_step(hass: HomeAssistant, prefs: dict, **plant: Any) -> dict:
+    """The rate form with this energy dashboard."""
+    with energy_prefs(hass, prefs):
+        result = await configure(hass, await start(hass), {**PLANT, **plant})
+    assert result["step_id"] == "rate"
+    return result
+
+
+async def test_rate_suggested_from_energy_dashboard(hass: HomeAssistant) -> None:
+    result = await rate_step(hass, export_price(number_energy_price_export=0.0794))
+    assert suggested(result)["rate"] == 7.94
+    # The next step suggests the meter the rate belongs to.
+    result = await configure(hass, result, {"rate": 7.94})
+    assert suggested(result)["meter_entity"] == METER
+    # From a helper too, but not from a sensor: that one may change any time.
+    hass.states.async_set("input_number.rate", "0.082", {"unit_of_measurement": "€"})
+    prefs = export_price(entity_energy_price_export="input_number.rate")
+    assert suggested(await rate_step(hass, prefs))["rate"] == 8.2
+    prefs = export_price(entity_energy_price_export=PRICE)
+    assert "rate" not in suggested(await rate_step(hass, prefs))
+    # Above 10 kWp the section stays as it is.
+    prefs = export_price(number_energy_price_export=0.0794)
+    result = await rate_step(hass, prefs, power_kw=20.0)
+    assert suggested(result)["rate"] == 7.94
+    assert "tiers" in fields(result)
+    # In another currency nothing.
+    hass.config.currency = "CHF"
+    assert "rate" not in suggested(await rate_step(hass, prefs))
+
+
+async def test_rate_only_for_the_suggested_meter(hass: HomeAssistant) -> None:
+    """Tarifwacht names another meter than the energy dashboard."""
+    add_tarifwacht(hass, {**SOLAR, "feed_in_entity": METER})
+    hass.states.async_set("sensor.other", "1.0", METER_ATTRIBUTES)
+    prefs = export_price("sensor.other", number_energy_price_export=0.0794)
+    assert "rate" not in suggested(await rate_step(hass, prefs))
+
+
+async def test_no_rate_for_a_meter_in_use(hass: HomeAssistant) -> None:
+    """A second plant has a rate of its own."""
+    add_entry(hass)
+    prefs = export_price(number_energy_price_export=0.0794)
+    assert "rate" not in suggested(await rate_step(hass, prefs))
+
+
+async def test_deleted_rate_does_not_come_back(hass: HomeAssistant) -> None:
+    result = await rate_step(hass, export_price(number_energy_price_export=0.0794))
+    result = await configure(hass, result, {})
+    assert result["errors"] == {"rate": "rate_required"}
+    assert "rate" not in suggested(result)
+
+
+async def test_reconfigure_keeps_the_stored_rate(hass: HomeAssistant) -> None:
+    entry = add_entry(hass)
+    prefs = export_price(number_energy_price_export=0.05)
+    with energy_prefs(hass, prefs):
+        result = await entry.start_reconfigure_flow(hass)
+        result = await configure(hass, result, unchanged_input(result))
+    assert result["step_id"] == "rate"
+    assert suggested(result)["rate"] == entry.data[CONF_RATES][0]
+
+
 async def test_epex_market_price_suggested(hass: HomeAssistant) -> None:
     """The market price, never the total price (surcharges and VAT)."""
     epex_sensor(hass, "Total Price", "epex_spot_data_total_price")

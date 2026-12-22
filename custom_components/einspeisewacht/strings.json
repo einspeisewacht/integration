@@ -44,7 +44,7 @@
           "rate": "Remuneration rate"
         },
         "data_description": {
-          "rate": "Plants above 10 kWp with several rates: leave empty and choose “Tiered by capacity band” below."
+          "rate": "If a fixed compensation is set in the energy dashboard for your feed-in meter, it is already filled in – please check. Plants above 10 kWp with several rates: choose “Tiered by capacity band” below, this field does not count then."
         },
         "sections": {
           "tiers": {
