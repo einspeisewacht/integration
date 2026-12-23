@@ -64,7 +64,7 @@ from .engine import Engine
 from .entity import own_entities
 from .ledger import FeedInValuation
 from .meter import MeterTracker, to_kwh
-from .prices import ParsedPrices, parse_interval_prices
+from .prices import ParsedPrices, is_price_forecast, parse_interval_prices
 from .regime import Derived, Plant, derive, local_midnight, manual, rule_for
 from .report import build_report, implausible_summary, plausible_hours
 from .rules import NegativeQuarterHour
@@ -161,10 +161,15 @@ def parse_price_state(state: State, now: datetime | None = None) -> ParsedPrices
     Without a forecast the state is the price of the running quarter hour
     (`now`, else the moment it last changed). It is read again at every
     quarter hour, so a value held for an hour covers all four of them.
+    The same goes for a forecast in the known format that yields no price at
+    all (e.g. times nobody can read). A list in another format stays without
+    prices: what the state of such a sensor means is unknown.
     """
     forecast = state.attributes.get(FORECAST_ATTRIBUTE)
     if isinstance(forecast, list) and forecast:
-        return parse_interval_prices(forecast)
+        parsed = parse_interval_prices(forecast)
+        if parsed.prices or not is_price_forecast(forecast):
+            return parsed
     try:
         price = float(state.state)
     except ValueError:

@@ -5,6 +5,7 @@
 ### Behoben
 
 - **Statistik nachtragen zählt die Stunde der Einrichtung nicht mehr doppelt:** Einspeisung, die erst nach dieser Stunde gebucht wurde (Preis kam später, oder letzte Minuten vor der vollen Stunde), kam beim Nachtragen ein zweites Mal dazu, höchstens die Einspeisung dieser einen Stunde. Das gilt für Anlagen, die ab dieser Version eingerichtet werden; schon nachgetragene Statistik bleibt, wie sie ist.
+- **Preissensoren mit Unix-Zeitstempeln in der Prognose:** Hat ein eigener Sensor (Template oder Skript) eine Prognose im Format von EPEX Spot, aber mit Unix-Zeitstempeln in Sekunden statt ISO-Zeiten, fand Einspeisewacht gar keinen Preis. Jetzt liest es auch solche Zeiten. Lässt sich eine Prognose in diesem Format gar nicht lesen, gilt der aktuelle Preis des Sensors, wie ohne Prognose. (danke an @kamaradclimber)
 
 ## 0.5.0 – 2026-12-23
 

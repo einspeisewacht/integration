@@ -8,7 +8,7 @@ from __future__ import annotations
 from collections import Counter
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field
-from datetime import datetime, timedelta
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
 from .timeslots import QUARTER, slot_start
@@ -22,6 +22,33 @@ class ParsedPrices:
     # Most common entry length (15 or 60 minutes), None if nothing parsed.
     resolution: timedelta | None = None
     skipped: int = 0
+
+
+def _entry_time(value: Any) -> datetime:
+    """A forecast entry's timestamp: ISO string, datetime, or epoch seconds.
+
+    Sensors built from scripts or templates may carry epoch seconds (number
+    or numeric string) instead of ISO strings. A datetime goes through its
+    ISO string on purpose: that gives it a fixed offset. With its time zone
+    kept, Python compares and subtracts wall-clock times, and the repeated
+    hour of the autumn clock change would be skipped.
+    """
+    if isinstance(value, (int, float)) and not isinstance(value, bool):
+        return datetime.fromtimestamp(value, UTC)
+    try:
+        return datetime.fromisoformat(str(value))
+    except ValueError:
+        return datetime.fromtimestamp(float(str(value)), UTC)
+
+
+def is_price_forecast(entries: Iterable[Any]) -> bool:
+    """Whether the first entry has the keys of the EPEX Spot attribute `data`."""
+    first = next(iter(entries), None)
+    return isinstance(first, Mapping) and {
+        "start_time",
+        "end_time",
+        "price_per_kwh",
+    } <= set(first)
 
 
 def parse_interval_prices(
@@ -41,10 +68,10 @@ def parse_interval_prices(
     lengths: Counter[timedelta] = Counter()
     for entry in entries:
         try:
-            start = datetime.fromisoformat(str(entry[start_key]))
-            end = datetime.fromisoformat(str(entry[end_key]))
+            start = _entry_time(entry[start_key])
+            end = _entry_time(entry[end_key])
             price = float(entry[price_key])
-        except KeyError, TypeError, ValueError:
+        except KeyError, OverflowError, OSError, TypeError, ValueError:
             result.skipped += 1
             continue
         length = end - start

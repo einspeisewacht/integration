@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from datetime import UTC, datetime, timedelta
+from zoneinfo import ZoneInfo
 
 import pytest
 
@@ -12,7 +13,11 @@ from custom_components.einspeisewacht.ledger import (
     Ledger,
 )
 from custom_components.einspeisewacht.meter import MeterEvent, MeterTracker, to_kwh
-from custom_components.einspeisewacht.prices import PriceTable, parse_interval_prices
+from custom_components.einspeisewacht.prices import (
+    PriceTable,
+    is_price_forecast,
+    parse_interval_prices,
+)
 from custom_components.einspeisewacht.rules import (
     AlwaysPaid,
     NegativeQuarterHour,
@@ -235,6 +240,53 @@ def test_parse_skips_broken_entries() -> None:
     assert parsed.prices == {}
     assert parsed.skipped == 4
     assert parsed.resolution is None
+
+
+@pytest.mark.parametrize(
+    "convert",
+    [
+        lambda t: t.timestamp(),
+        lambda t: str(t.timestamp()),
+        lambda t: t.astimezone(ZoneInfo("Europe/Berlin")),
+    ],
+    ids=["epoch", "epoch string", "datetime with time zone"],
+)
+@pytest.mark.parametrize("step", [QUARTER, timedelta(hours=1)])
+def test_parse_other_times_on_the_autumn_clock_change(convert, step) -> None:
+    """25 hours, 02:00-03:00 twice: no entry is lost, none is shifted."""
+    start = utc(2026, 10, 24, 22)
+    entries = [
+        {
+            "start_time": convert(start + i * step),
+            "end_time": convert(start + (i + 1) * step),
+            "price_per_kwh": i,
+        }
+        for i in range(timedelta(hours=25) // step)
+    ]
+    parsed = parse_interval_prices(entries)
+    assert parsed.skipped == 0
+    assert parsed.resolution == step
+    assert parsed.prices == {
+        start + i * QUARTER: i * QUARTER // step for i in range(100)
+    }
+
+
+@pytest.mark.parametrize("time", [float("nan"), float("inf"), 1e20, True, None, ""])
+def test_parse_skips_impossible_times(time) -> None:
+    entry = {"start_time": time, "end_time": time, "price_per_kwh": 0.1}
+    parsed = parse_interval_prices([entry])
+    assert parsed.prices == {}
+    assert parsed.skipped == 1
+
+
+def test_only_the_known_format_is_a_price_forecast() -> None:
+    assert is_price_forecast(
+        load_fixture("epex_spot_2026-10-25.json")["attributes"]["data"]
+    )
+    # Ostrom: same attribute name, other keys, ct/kWh.
+    assert not is_price_forecast([{"date": "2026-10-26T10:00:00.000Z", "price": 31.2}])
+    assert not is_price_forecast([0.31, 0.32])
+    assert not is_price_forecast([])
 
 
 def test_price_table_prune_and_round_trip() -> None:
