@@ -255,6 +255,29 @@ def test_engine_fills_prices_the_sensor_left_open() -> None:
     assert engine.fill_prices(smard.prices, now) == 0
 
 
+def test_engine_keeps_the_energy_of_the_first_hour() -> None:
+    """What the meter reported in the hour of the setup, also without a price."""
+    engine = make_engine()
+    setup = DAY_START + timedelta(minutes=40)
+    # The meter last changed in the hour before.
+    engine.on_meter(1.0, DAY_START - timedelta(minutes=5), setup)
+    for minutes, value in ((50, 1.2), (59, 1.5), (70, 2.0)):
+        at = DAY_START + timedelta(minutes=minutes)
+        engine.on_meter(value, at, at)
+    assert engine.ledger.totals == {}
+    assert engine.first_hour == DAY_START
+    assert engine.first_hour_energy == pytest.approx(0.5)
+
+    # An entry of an earlier version: unknown, also after further readings.
+    live = engine.as_live_dict()
+    del live["first_hour"], live["first_hour_energy"]
+    old = make_engine()
+    old.restore(live, engine.as_history_dict())
+    at = DAY_START + timedelta(minutes=80)
+    old.on_meter(2.1, at, at)
+    assert old.first_hour is None
+
+
 def test_engine_paid_now() -> None:
     engine = make_engine()
     for parsed in fixture_parsed():

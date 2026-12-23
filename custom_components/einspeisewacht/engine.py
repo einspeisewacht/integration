@@ -24,7 +24,7 @@ from typing import Any
 
 from .const import BERLIN
 from .ledger import FeedInValuation, Ledger
-from .meter import MeterTracker, MeterUpdate
+from .meter import MeterEvent, MeterTracker, MeterUpdate
 from .prices import ParsedPrices, PriceTable
 from .quarters import QuarterCounter
 from .rules import Rule, rule_as_dict, rule_from_dict
@@ -64,6 +64,12 @@ class Engine:
     # Booked quarter hours an earlier rule judged unlike the current one:
     # {"until": end of that rule, "quarter_hours": n}; None if there are none.
     rule_change: dict[str, Any] | None = None
+    # The hour of the meter's first reading and the energy (kWh) it reported
+    # from then to the end of that hour, booked or not: what the statistics
+    # import must not take for energy before the setup. None: set up before
+    # 0.5.1.
+    first_hour: datetime | None = None
+    first_hour_energy: float = 0.0
 
     @property
     def rule(self) -> Rule:
@@ -86,6 +92,11 @@ class Engine:
         update = self.meter.update(value_kwh, at, self.weight)
         if update.event is not None:
             self.meter_events[update.event] += 1
+        if self.first_hour is None:
+            if update.event is MeterEvent.FIRST:
+                self.first_hour = slot_start(now).replace(minute=0)
+        elif at < self.first_hour + timedelta(hours=1):
+            self.first_hour_energy += sum(energy for _, energy in update.pieces)
         self.ledger.book(update.pieces, self.prices, self.valuation, now)
         return update
 
@@ -170,6 +181,8 @@ class Engine:
                 [rule_as_dict(rule), end.isoformat()] for rule, end in self.rule_history
             ],
             "rule_change": self.rule_change,
+            "first_hour": self.first_hour.isoformat() if self.first_hour else None,
+            "first_hour_energy": self.first_hour_energy,
         }
 
     def as_history_dict(self) -> dict[str, Any]:
@@ -193,6 +206,9 @@ class Engine:
         self.valuation.reprice(self.ledger.totals)
         self.quarters.restore(live.get("quarters", {}), history.get("negatives"))
         self.meter_events = Counter(live.get("meter_events", {}))
+        first_hour = live.get("first_hour")
+        self.first_hour = datetime.fromisoformat(first_hour) if first_hour else None
+        self.first_hour_energy = live.get("first_hour_energy", 0.0)
         self._restore_rules(live)
 
     def _restore_rules(self, live: dict[str, Any]) -> None:

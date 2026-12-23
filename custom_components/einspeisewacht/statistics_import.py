@@ -117,16 +117,18 @@ async def _async_import_history(
         set(entity_ids.values()),
         "hour",
         None,
-        {"sum"},
+        {"state", "sum"},
     )
     firsts: dict[str, datetime] = {}
     first_sums: dict[str, float] = {}
+    first_states: dict[str, float] = {}
     for entity_id in entity_ids.values():
         rows = existing.get(entity_id)
         if not rows:
             raise StatisticsImportError("no_statistics_yet")
         firsts[entity_id] = dt_util.utc_from_timestamp(rows[0]["start"])
         first_sums[entity_id] = rows[0].get("sum") or 0.0
+        first_states[entity_id] = rows[0].get("state") or 0.0
     end = max(firsts.values())
     if end <= start:
         raise StatisticsImportError("nothing_to_import")
@@ -154,14 +156,20 @@ async def _async_import_history(
 
     # The sensors' first statistics hour is the setup hour; its part before the
     # setup is in the meter's change of that hour but in no sensor: add it to
-    # the shift (the meter's hour minus what the sensors booked in it).
+    # the shift (the meter's hour minus what it reported since the setup).
     setup_hour = started.replace(minute=0)
     paid_id, unpaid_id = entity_ids["energy_paid"], entity_ids["energy_unpaid"]
     extra = (0.0, 0.0)
     if firsts[paid_id] == firsts[unpaid_id] == setup_hour < started:
-        before = (
-            meter.get(setup_hour, 0.0) - first_sums[paid_id] - first_sums[unpaid_id]
-        )
+        ours = first_sums[paid_id] + first_sums[unpaid_id]
+        if runtime.engine.first_hour == setup_hour:
+            # Not from the sensors' row: energy waiting for its price, or
+            # read in the last minutes, shows in a later hour. But a sum starts
+            # at 0 with the first compile: what the sensors held by then
+            # (state - sum) is in no row and is added here.
+            held = first_states[paid_id] + first_states[unpaid_id] - ours
+            ours = runtime.engine.first_hour_energy - held
+        before = meter.get(setup_hour, 0.0) - ours
         if before > 0:
             extra = split_hour(setup_hour, before, quarters, rule, until=started)
 

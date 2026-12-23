@@ -2,6 +2,10 @@
 
 ## Unveröffentlicht
 
+### Behoben
+
+- **Statistik nachtragen zählt die Stunde der Einrichtung nicht mehr doppelt:** Einspeisung, die erst nach dieser Stunde gebucht wurde (Preis kam später, oder letzte Minuten vor der vollen Stunde), kam beim Nachtragen ein zweites Mal dazu, höchstens die Einspeisung dieser einen Stunde. Das gilt für Anlagen, die ab dieser Version eingerichtet werden; schon nachgetragene Statistik bleibt, wie sie ist.
+
 ## 0.5.0 – 2026-12-23
 
 ### Neu

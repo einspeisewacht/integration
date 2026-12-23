@@ -6,6 +6,7 @@ from datetime import UTC, date, datetime, timedelta
 from unittest.mock import patch
 
 import pytest
+from freezegun.api import FrozenDateTimeFactory
 from homeassistant.components.recorder import Recorder, get_instance
 from homeassistant.components.recorder.models import StatisticMeanType
 from homeassistant.components.recorder.statistics import (
@@ -25,7 +26,9 @@ from custom_components.einspeisewacht.smard import parse_week
 from custom_components.einspeisewacht.statistics_import import async_recalculate
 from tests.conftest import load_fixture
 
+from .conftest import price_attributes
 from .test_init import START, entity_id, setup
+from .test_statistics_recalculate import at, compile_period, meter, utc
 
 LIVE_START = datetime(2026, 10, 25, 3, tzinfo=UTC)  # first quarter hour counted live
 IMPORT_FROM = date(2026, 10, 24)
@@ -139,10 +142,12 @@ async def test_import_statistics(recorder_mock: Recorder, hass: HomeAssistant) -
 
 @pytest.mark.freeze_time(datetime(2026, 10, 25, 3, 40, 30, tzinfo=UTC))
 async def test_import_statistics_adds_the_setup_hour_before_the_setup(
-    recorder_mock: Recorder, hass: HomeAssistant
+    recorder_mock: Recorder, hass: HomeAssistant, freezer: FrozenDateTimeFactory
 ) -> None:
     """Set up at 03:40: the sensors missed 03:00-03:30 of their first hour."""
     entry = await setup(hass)
+    await at(hass, freezer, 3, 55)
+    await meter(hass, 1500)
     ids = {key: entity_id(hass, entry, key) for key in KEYS}
     # The sensors booked 0.5 kWh of the setup hour (0.25 paid, 0.25 not).
     for key, statistic_id in ids.items():
@@ -184,6 +189,74 @@ async def test_import_statistics_adds_the_setup_hour_before_the_setup(
     assert paid[-1] == (LIVE_START, pytest.approx(paid[-2][1] + 0.25 + 0.25))
     assert unpaid[-1] == (LIVE_START, pytest.approx(unpaid[-2][1] + 0.25 + 0.25))
     assert paid[-2][1] + unpaid[-2][1] == pytest.approx(29)
+
+
+@pytest.mark.parametrize("case", ["in_time", "price_late", "last_minutes", "held"])
+@pytest.mark.freeze_time(datetime(2026, 10, 25, 3, 40, 30, tzinfo=UTC))
+async def test_import_counts_the_setup_hour_once(
+    recorder_mock: Recorder,
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    monkeypatch: pytest.MonkeyPatch,
+    case: str,
+) -> None:
+    """0.25 kWh after the setup at 03:40, compiled by Home Assistant: booked
+    in a later hour (its price came late, or it was read in the last minutes),
+    or before the first compile, it still counts once."""
+    week = parse_week(load_fixture("smard_week_2026-10-19.json"))
+    if case == "price_late":
+        attributes = price_attributes()
+        attributes["data"] = [
+            e
+            for e in attributes["data"]
+            if not utc(2026, 10, 25, 3, 30)
+            <= datetime.fromisoformat(e["start_time"])
+            < utc(2026, 10, 25, 4)
+        ]
+        monkeypatch.setattr("tests.ha.test_init.price_attributes", lambda: attributes)
+    entry = await setup(hass)
+    runtime = entry.runtime_data
+    if case != "held":
+        await at(hass, freezer, 3, 45, 10)
+        await compile_period(hass, utc(2026, 10, 25, 3, 40))
+    readings = [(3, 56, 0, 1200), (3, 59, 30, 1250)]
+    if case != "last_minutes":
+        readings = [(3, 50, 0, 1250)]
+    for *moment, reading in readings:
+        await at(hass, freezer, *moment)
+        await meter(hass, reading)
+    if case != "last_minutes":
+        # The update delayed by NOTIFY_INTERVAL (a moved clock fires no timer).
+        await at(hass, freezer, 3, 54)
+        runtime._changed()
+        await hass.async_block_till_done()
+    if case == "held":
+        # The first compile already finds the 0.25 kWh: its sum starts at 0.
+        await at(hass, freezer, 3, 59, 40)
+        await compile_period(hass, utc(2026, 10, 25, 3, 50))
+    await at(hass, freezer, 4, 0, 10)
+    await compile_period(hass, utc(2026, 10, 25, 3, 55))
+    await at(hass, freezer, 5, 10, 30)
+    if case == "price_late":
+        assert runtime.engine.fill_prices(week, datetime.now(UTC))
+    runtime._changed()
+    await hass.async_block_till_done()
+    await at(hass, freezer, 6, 0, 10)
+    await compile_period(hass, utc(2026, 10, 25, 5, 55))
+
+    start = local_midnight(IMPORT_FROM)
+    runtime.engine.add_backfill(week, start, runtime.engine.quarters.started)
+    # The meter: 1 kWh in every hour before; 0.5 + 0.25 in that of the setup.
+    rows = [*hourly(start, LIVE_START), (LIVE_START, 0.75)]
+    with patch.object(PlantRuntime, "async_hourly_energy", return_value=(rows, [])):
+        await import_statistics(hass, entry.entry_id)
+        await async_wait_recording_done(hass)
+    paid, unpaid, revenue = [
+        await sums(hass, entity_id(hass, entry, key))
+        for key in ("energy_paid", "energy_unpaid", "revenue")
+    ]
+    assert paid[-1][1] + unpaid[-1][1] == pytest.approx(29.75)
+    assert revenue[-1][1] == pytest.approx(paid[-1][1] * RATE)
 
 
 @pytest.mark.freeze_time(START)
