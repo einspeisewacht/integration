@@ -2,6 +2,8 @@
 
 ## Unveröffentlicht
 
+## 0.5.0 – 2026-12-23
+
 ### Neu
 
 - **Vergütungssatz aus dem Energie-Dashboard übernommen:** Ist im Energie-Dashboard für deinen Einspeisezähler eine feste Vergütung eingetragen (als Zahl oder über einen Zahlen-Helfer), steht sie bei der Einrichtung schon im Feld „Vergütungssatz“. Sie lässt sich ändern; bestehende Einträge bleiben, wie sie sind. (danke an @GitMensch für die Idee)
